@@ -97,24 +97,14 @@ export default function App() {
     setActiveTab("analysis");
 
     try {
-      const response = await fetch("https://api.groq.com/openai/v1/chat/completions", {
+      const response = await fetch("/api/analyze", {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${process.env.REACT_APP_GROQ_API_KEY}`,
-        },
-        body: JSON.stringify({
-          model: "llama-3.3-70b-versatile",
-          max_tokens: 2000,
-          temperature: 0.1,
-          messages: [
-            { role: "system", content: SYSTEM_PROMPT },
-            { role: "user", content: `Analyze this security log:\n\n${log}` }
-          ]
-        })
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ systemPrompt: SYSTEM_PROMPT, log })
       });
 
       const data = await response.json();
+      if (!response.ok) throw new Error(data.error || `Request failed (${response.status})`);
       let text = data.choices[0].message.content;
       text = text.replace(/```json|```/g, "").trim();
       const parsed = JSON.parse(text);
@@ -129,7 +119,7 @@ export default function App() {
         full: parsed
       }, ...prev].slice(0, 10));
     } catch (err) {
-      setError("Analysis failed. Check your API key or try again.");
+      setError(`Analysis failed: ${err.message}`);
     } finally {
       setLoading(false);
     }
