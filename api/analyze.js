@@ -15,6 +15,9 @@ module.exports = async (req, res) => {
     const { systemPrompt, log } = req.body || {};
     if (!log) return res.status(400).json({ error: "No log provided" });
 
+    const model = process.env.GROQ_MODEL || "llama-3.3-70b-versatile";
+    const isReasoning = model.startsWith("openai/gpt-oss");
+
     const groqRes = await fetch("https://api.groq.com/openai/v1/chat/completions", {
       method: "POST",
       headers: {
@@ -22,8 +25,9 @@ module.exports = async (req, res) => {
         Authorization: `Bearer ${apiKey}`,
       },
       body: JSON.stringify({
-        model: process.env.GROQ_MODEL || "llama-3.3-70b-versatile",
-        max_tokens: 2000,
+        model,
+        max_completion_tokens: isReasoning ? 6000 : 2000,
+        ...(isReasoning ? { reasoning_effort: "low" } : {}),
         temperature: 0.1,
         messages: [
           { role: "system", content: systemPrompt },
